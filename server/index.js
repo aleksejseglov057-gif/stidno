@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const { Bot } = require('grammy');
-const { upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard } = require('./db');
+const { upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, FREE_ROUNDS_PER_DAY } = require('./db');
 const { dailyQuestions } = require('./questions');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -42,17 +42,17 @@ app.post('/api/start', (req, res) => {
   if (!user) return res.status(401).json({ error: 'Открой игру через бота в Telegram' });
   const u = upsertUser(user.id, [user.first_name, user.last_name].filter(Boolean).join(' '));
 
-  const useExtra = u.last_played === require('./db').todayStr();
-  if (useExtra && u.extra_rounds <= 0) {
-    return res.json({ needPayment: true, price: EXTRA_ROUND_PRICE, streak: u.streak, extraLeft: 0 });
+  const canFree = freeLeft(u) > 0;
+  if (!canFree && u.extra_rounds <= 0) {
+    return res.json({ needPayment: true, price: EXTRA_ROUND_PRICE, streak: u.streak, freeLeft: 0 });
   }
-  const extraLeft = spendRound(u.id, useExtra);
+  const { freeLeft: freeLeftNow } = spendRound(u.id, !canFree);
   const questions = dailyQuestions();
   const roundId = startRound(u.id, questions);
   res.json({
     roundId,
     questions: questions.map((q) => ({ text: q.text, options: q.options })),
-    extraLeft: extraLeft === null ? undefined : extraLeft,
+    freeLeft: freeLeftNow,
   });
 });
 
@@ -62,8 +62,8 @@ app.post('/api/finish', (req, res) => {
   upsertUser(user.id, user.first_name || '');
   const result = finishRound(user.id, Number(req.body.roundId), (req.body.answers || []).map(Number));
   if (!result) return res.status(400).json({ error: 'Раунд уже завершён или не найден' });
-  const u = require('./db').getUser(user.id);
-  res.json({ ...result, totalPoints: u.points, streak: u.streak });
+  const u = getUser(user.id);
+  res.json({ ...result, totalPoints: u.points, streak: u.streak, freeLeft: freeLeft(u) });
 });
 
 app.post('/api/leaderboard', (req, res) => {
