@@ -51,11 +51,12 @@ $('playBtn').onclick = async () => {
   try {
     const data = await api('start');
     if (data.needPayment) {
-      $('homeMsg').textContent = 'Бесплатный раунд на сегодня использован. Купи доп. раунд за ' + data.price + ' ⭐';
+      $('homeMsg').textContent = 'Бесплатные раунды на сегодня закончились. Купи доп. раунд за ' + data.price + ' ⭐';
       $('buyBtn').classList.remove('hidden');
       return;
     }
     $('buyBtn').classList.add('hidden');
+    freeLeft = data.freeLeft;
     round = { id: data.roundId, questions: data.questions, qIndex: 0, answers: [], timer: null, deadline: 0 };
     show('quiz');
     renderQuestion();
@@ -130,10 +131,11 @@ async function finishRound() {
   $('answers').innerHTML = '';
   try {
     const res = await api('finish', { roundId: round.id, answers: round.answers });
+    freeLeft = res.freeLeft;
     if (res.valid) {
       $('rankline').textContent = rankFor(res.score);
       $('scoreline').textContent = 'Твой результат: ' + res.score + ' из 50';
-      $('streakline').textContent = 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥';
+      $('streakline').textContent = 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥 · Осталось раундов сегодня: ' + res.freeLeft;
     } else {
       $('rankline').textContent = '🤖 Хм-м';
       $('scoreline').textContent = 'Раунд не засчитан (слишком быстро)';
@@ -152,6 +154,7 @@ async function finishRound() {
 }
 
 let lastScore = null;
+let freeLeft = null;
 $('shareBtn').onclick = () => {
   if (lastScore === null) return;
   const url = 'https://t.me/' + (config.botUsername || '');
