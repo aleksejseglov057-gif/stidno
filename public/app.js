@@ -4,6 +4,7 @@ tg.expand();
 
 let config = { botUsername: '' };
 let round = null; // { id, questions, qIndex, answers, timer, deadline }
+let answered = false;
 
 const $ = (id) => document.getElementById(id);
 const show = (name) => {
@@ -24,6 +25,7 @@ async function api(path, body) {
 async function loadHome() {
   show('home');
   $('homeMsg').textContent = '';
+  $('homeMsg').style.color = '';
   try {
     const cfg = await fetch('/api/config').then((r) => r.json());
     config = cfg;
@@ -51,12 +53,11 @@ $('playBtn').onclick = async () => {
   try {
     const data = await api('start');
     if (data.needPayment) {
-      $('homeMsg').textContent = 'Бесплатные раунды на сегодня закончились. Купи доп. раунд за ' + data.price + ' ⭐';
+      $('homeMsg').textContent = 'Бесплатный раунд на сегодня использован. Купи доп. раунд за ' + data.price + ' ⭐';
       $('buyBtn').classList.remove('hidden');
       return;
     }
     $('buyBtn').classList.add('hidden');
-    freeLeft = data.freeLeft;
     round = { id: data.roundId, questions: data.questions, qIndex: 0, answers: [], timer: null, deadline: 0 };
     show('quiz');
     renderQuestion();
@@ -87,8 +88,10 @@ function rankFor(score) {
 
 function renderQuestion() {
   const q = round.questions[round.qIndex];
+  answered = false; // новый вопрос — новый шанс на ответ
   $('qcount').textContent = 'Вопрос ' + (round.qIndex + 1) + ' из ' + round.questions.length;
-  $('progressfill').style.width = (round.qIndex / round.questions.length) * 100 + '%';
+  const progress = $('progressfill');
+  if (progress) progress.style.width = (round.qIndex / round.questions.length) * 100 + '%';
   $('qtext').textContent = q.text;
   $('options').innerHTML = '';
   const deadline = Date.now() + 15000;
@@ -108,14 +111,19 @@ function renderQuestion() {
     const left = deadline - Date.now();
     if (left <= 0) {
       clearInterval(round.timer);
+      fill.style.width = '0%';
       answer(-1, null); // время вышло — неверный ответ
       return;
     }
     fill.style.width = (left / 15000) * 100 + '%';
+    const secs = Math.ceil(left / 1000);
+    $('qcount').textContent = 'Вопрос ' + (round.qIndex + 1) + ' из ' + round.questions.length + ' · осталось ' + secs + ' с';
   }, 100);
 }
 
 function answer(i, btn) {
+  if (answered) return; // вопрос уже отвечен (в том числе по таймеру) — клик игнорируем
+  answered = true;
   if (btn) btn.classList.add('picked');
   clearInterval(round.timer);
   round.answers.push(i);
@@ -131,13 +139,15 @@ async function finishRound() {
   $('answers').innerHTML = '';
   try {
     const res = await api('finish', { roundId: round.id, answers: round.answers });
-    freeLeft = res.freeLeft;
     if (res.valid) {
-      $('rankline').textContent = rankFor(res.score);
+      const rank = $('rankline');
+      if (rank) rank.textContent = rankFor(res.score);
       $('scoreline').textContent = 'Твой результат: ' + res.score + ' из 50';
-      $('streakline').textContent = 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥 · Осталось раундов сегодня: ' + res.freeLeft;
+      const leftInfo = typeof res.freeLeft === 'number' ? ' · Осталось раундов сегодня: ' + res.freeLeft : '';
+      $('streakline').textContent = 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥' + leftInfo;
     } else {
-      $('rankline').textContent = '🤖 Хм-м';
+      const rank = $('rankline');
+      if (rank) rank.textContent = '🤖 Хм-м';
       $('scoreline').textContent = 'Раунд не засчитан (слишком быстро)';
       $('streakline').textContent = 'Сервер заметил слишком быстрое прохождение — попробуй честно 🙂';
     }
@@ -154,7 +164,6 @@ async function finishRound() {
 }
 
 let lastScore = null;
-let freeLeft = null;
 $('shareBtn').onclick = () => {
   if (lastScore === null) return;
   const url = 'https://t.me/' + (config.botUsername || '');
