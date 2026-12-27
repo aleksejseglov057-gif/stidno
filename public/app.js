@@ -22,6 +22,7 @@ async function api(path, body) {
   return data;
 }
 
+// Карточка уровня создаётся из кода — правки в index.html не нужны
 function ensureLevelCard() {
   if (!$('levelcard')) {
     const card = document.createElement('div');
@@ -115,7 +116,7 @@ function rankFor(score) {
 
 function renderQuestion() {
   const q = round.questions[round.qIndex];
-  answered = false;
+  answered = false; // новый вопрос — новый шанс на ответ
   $('qcount').textContent = 'Вопрос ' + (round.qIndex + 1) + ' из ' + round.questions.length;
   const progress = $('progressfill');
   if (progress) progress.style.width = (round.qIndex / round.questions.length) * 100 + '%';
