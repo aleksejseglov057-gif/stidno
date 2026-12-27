@@ -158,4 +158,3 @@ function getUser(id) {
 }
 
 module.exports = { db, upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, levelInfo, todayStr, FREE_ROUNDS_PER_DAY };
-module.exports = { db, upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, todayStr, FREE_ROUNDS_PER_DAY };
