@@ -258,5 +258,3 @@ function dailyQuestions(level) {
 }
 
 module.exports = { dailyQuestions };
-
-module.exports = { dailyQuestions, levelInfo, LEVELS };
