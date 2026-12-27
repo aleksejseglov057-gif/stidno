@@ -197,3 +197,41 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .answers p.ok { background: rgba(74, 222, 128, 0.14); color: var(--ok); }
 .answers p.bad { background: rgba(248, 113, 113, 0.14); color: var(--bad); }
+/* Уровни */
+.levelcard {
+  background: var(--card, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.12));
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  text-align: center;
+}
+.lvline { font-size: 16px; }
+.lvnum { color: var(--muted, #a79fc4); font-weight: 400; font-size: 13px; margin-left: 6px; }
+.lvbar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+  margin-top: 10px;
+}
+#lvfill {
+  height: 100%;
+  width: 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #fde68a, #f59e0b);
+  transition: width 0.5s ease;
+}
+.lvnext { color: var(--muted, #a79fc4); font-size: 13px; margin-top: 8px; }
+.levelup {
+  text-align: center;
+  font-weight: 700;
+  color: #fde68a;
+  animation: pop 0.4s ease both;
+  margin-top: 8px;
+}
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.8); }
+  70% { transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
