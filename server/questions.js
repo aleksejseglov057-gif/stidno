@@ -1,37 +1,6 @@
 // Генератор вопросов. Набор случайный для КАЖДОГО раунда,
-// сложность зависит от уровня игрока (уровень растёт от набранных очков).
+// сложность зависит от уровня игрока: level приходит из index.js (1..9).
 const crypto = require('crypto');
-
-// ---- Уровни (xp = сколько всего очков нужно) ----
-const LEVELS = [
-  { level: 1, icon: '🌱', title: 'Новичок',      xp: 0 },
-  { level: 2, icon: '📚', title: 'Ученик',       xp: 100 },
-  { level: 3, icon: '⭐', title: 'Знаток',       xp: 250 },
-  { level: 4, icon: '🤓', title: 'Ботаник',      xp: 450 },
-  { level: 5, icon: '🎯', title: 'Мастер',       xp: 700 },
-  { level: 6, icon: '🧠', title: 'Эксперт',      xp: 1000 },
-  { level: 7, icon: '🏆', title: 'Гроссмейстер', xp: 1400 },
-  { level: 8, icon: '👑', title: 'Легенда',      xp: 1900 },
-  { level: 9, icon: '🚀', title: 'Мифический',   xp: 2500 },
-];
-
-function levelInfo(points) {
-  let cur = LEVELS[0];
-  let next = null;
-  for (const l of LEVELS) {
-    if (points >= l.xp) cur = l;
-    else { next = l; break; }
-  }
-  const span = next ? next.xp - cur.xp : 0;
-  return {
-    level: cur.level,
-    icon: cur.icon,
-    title: cur.title,
-    nextTitle: next ? next.title : null,
-    xpLeft: next ? next.xp - points : 0,
-    progress: next ? Math.max(0, Math.min(1, (points - cur.xp) / span)) : 1,
-  };
-}
 
 function mulberry32(a) {
   return function () {
@@ -55,7 +24,8 @@ function pickN(rnd, arr, n) {
   return out;
 }
 
-// Если два числовых варианта совпали — сдвигаем второй, чтобы верный остался верным
+// Если два варианта совпали — сдвигаем второй; порядок сохраняется,
+// поэтому индекс верного ответа остаётся верным
 function dedupOptions(options) {
   const seen = new Set();
   return options.map((v) => {
@@ -67,7 +37,7 @@ function dedupOptions(options) {
     }
     let s = String(v);
     let i = 2;
-    while (seen.has(s)) { s = v + ' ' + i; i += 1; }
+    while (seen.has(s)) { s = String(v) + ' ' + i; i += 1; }
     seen.add(s);
     return s;
   });
@@ -267,7 +237,7 @@ function mixFor(level) {
   return [1, 2, 2];
 }
 
-// name сохранён для совместимости: index.js вызывает dailyQuestions(level)
+// level — номер уровня игрока (1..9); выше уровень — злее вопросы
 function dailyQuestions(level) {
   const d = Math.max(1, Math.min(9, Number(level) || 1));
   const [easy, med, hard] = mixFor(d);
@@ -280,13 +250,13 @@ function dailyQuestions(level) {
   ];
   return raw.map((gen) => {
     const q = gen(rnd);
-    // dedupOptions не меняет порядок, поэтому индекс верного ответа остаётся тем же,
-    // а значение может «сдвинуться», если был дубль — берём значение по индексу
-    const right = dedupOptions(q.options)[q.correct];
-    const unique = dedupOptions(q.options);
+    const unique = dedupOptions(q.options); // порядок как в q.options
+    const right = unique[q.correct];
     const shuffled = pickN(rnd, unique, unique.length);
     return { text: q.text, options: shuffled, correct: shuffled.indexOf(right) };
   });
 }
+
+module.exports = { dailyQuestions };
 
 module.exports = { dailyQuestions, levelInfo, LEVELS };
