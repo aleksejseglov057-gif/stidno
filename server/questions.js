@@ -280,8 +280,10 @@ function dailyQuestions(level) {
   ];
   return raw.map((gen) => {
     const q = gen(rnd);
+    // dedupOptions не меняет порядок, поэтому индекс верного ответа остаётся тем же,
+    // а значение может «сдвинуться», если был дубль — берём значение по индексу
+    const right = dedupOptions(q.options)[q.correct];
     const unique = dedupOptions(q.options);
-    const right = unique[q.options.indexOf(q.correct)];
     const shuffled = pickN(rnd, unique, unique.length);
     return { text: q.text, options: shuffled, correct: shuffled.indexOf(right) };
   });
