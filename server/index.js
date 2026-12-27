@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { Bot } = require('grammy');
 const { upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, levelInfo, FREE_ROUNDS_PER_DAY } = require('./db');
-const { dailyQuestions } = require('./questions');
+const { dailyQuestions, levelInfo } = require('./questions');
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
