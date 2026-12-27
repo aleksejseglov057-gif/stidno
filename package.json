@@ -1,0 +1,14 @@
+{
+  "name": "stidno",
+  "version": "0.2.0",
+  "description": "Мини-игра-челлендж для Telegram",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "grammy": "^1.30.0"
+  }
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Стидно</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <h1>Стидно</h1>
+
+  <div id="home" class="view">
+    <p class="subtitle">5 вопросов с подвохом. 15 секунд на каждый.</p>
+    <div id="stats" class="stats"></div>
+    <button id="playBtn" class="primary">Играть</button>
+    <button id="buyBtn" class="secondary hidden">Доп. раунд за 25 ⭐</button>
+    <p id="homeMsg" class="msg"></p>
+    <h2>Лидерборд</h2>
+    <ol id="board" class="board"></ol>
+  </div>
+
+  <div id="quiz" class="view hidden">
+    <div class="timerbar"><div id="timerfill"></div></div>
+    <p id="qcount" class="qcount"></p>
+    <h2 id="qtext"></h2>
+    <div id="options"></div>
+  </div>
+
+  <div id="result" class="view hidden">
+    <h2 id="scoreline"></h2>
+    <p id="streakline" class="msg"></p>
+    <div id="answers" class="answers"></div>
+    <button id="shareBtn" class="primary">Поделиться результатом</button>
+    <button id="homeBtn" class="secondary">На главную</button>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

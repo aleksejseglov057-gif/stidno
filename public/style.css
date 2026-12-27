@@ -1,0 +1,35 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--tg-theme-bg-color, #17212b);
+  color: var(--tg-theme-text-color, #fff);
+  min-height: 100vh;
+}
+#app { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 28px; text-align: center; margin-bottom: 8px; }
+h2 { font-size: 20px; margin: 16px 0 8px; }
+.subtitle { text-align: center; opacity: .7; margin-bottom: 16px; }
+button.primary {
+  width: 100%; padding: 14px; margin: 10px 0; border: 0; border-radius: 12px;
+  background: var(--tg-theme-button-color, #2ea6ff); color: var(--tg-theme-button-text-color, #fff);
+  font-size: 17px; font-weight: 600; cursor: pointer;
+}
+button.secondary {
+  width: 100%; padding: 12px; margin: 6px 0; border: 0; border-radius: 12px;
+  background: rgba(255,255,255,.12); color: inherit; font-size: 15px; cursor: pointer;
+}
+.hidden { display: none !important; }
+.msg { text-align: center; color: #f66; margin: 8px 0; font-size: 14px; }
+.stats { text-align: center; margin-bottom: 12px; font-size: 15px; opacity: .9; }
+.board li { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 15px; }
+.timerbar { height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+#timerfill { height: 100%; width: 100%; background: #2ea6ff; transition: width .1s linear; }
+.qcount { opacity: .6; font-size: 13px; margin-bottom: 6px; }
+#qtext { min-height: 72px; font-size: 19px; margin-bottom: 16px; }
+#options button {
+  display: block; width: 100%; padding: 14px; margin: 8px 0; border-radius: 12px; border: 0;
+  background: rgba(255,255,255,.1); color: inherit; font-size: 16px; text-align: left; cursor: pointer;
+}
+#options button.picked { background: #2ea6ff; color: #fff; }
+.answers p { padding: 6px 4px; font-size: 15px; }
+.ok { color: #6cd27b; } .bad { color: #f66; }
