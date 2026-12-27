@@ -1,8 +1,6 @@
-// Генератор вопросов-ловушек. Теперь вопросы случайны для каждого раунда,
-// а не для дня: каждая новая попытка — новый набор.
+// Генератор вопросов-ловушек. Вопросы случайны для КАЖДОГО раунда.
 // Математические вопросы генерируются со случайными числами,
-// ловушки выбираются из расширенного пула (20 штук).
-
+// ловушки выбираются из пула. Дубли вариантов ответов исключены.
 const crypto = require('crypto');
 
 function mulberry32(a) {
@@ -14,7 +12,6 @@ function mulberry32(a) {
   };
 }
 
-// Свежее зерно на каждый вызов: crypto даёт настоящую случайность
 function freshSeed() {
   return crypto.randomBytes(4).readUInt32BE(0);
 }
@@ -26,6 +23,19 @@ function pickN(rnd, arr, n) {
     out.push(copy.splice(Math.floor(rnd() * copy.length), 1)[0]);
   }
   return out;
+}
+
+// Если два варианта совпали — сдвигаем второй, чтобы верный остался верным
+function dedupOptions(options) {
+  const seen = new Set();
+  return options.map((v) => {
+    let x = v;
+    if (typeof x === 'number') {
+      while (seen.has(x)) x += 1;
+    }
+    seen.add(x);
+    return x;
+  });
 }
 
 function hourWord(h) {
@@ -40,7 +50,7 @@ const ATTENTION = [
     return {
       text: 'Сколько будет ' + a + ' + ' + a + ' × ' + a + '?',
       options: [a + a * a, (a + a) * a, a * a, a * 3],
-      correct: a + a * a,
+      correct: 0,
     };
   },
   (r) => {
@@ -50,7 +60,7 @@ const ATTENTION = [
     return {
       text: 'На дереве сидело ' + a + ' птиц, ' + b + ' улетело, потом ' + c + ' прилетело. Сколько стало?',
       options: [a - b + c, a + b + c, a - b, a + c],
-      correct: a - b + c,
+      correct: 0,
     };
   },
   (r) => {
@@ -59,7 +69,7 @@ const ATTENTION = [
     return {
       text: 'Горело ' + n + ' свечей, ' + k + ' из них задули. Сколько свечей останется в итоге?',
       options: [k, n - k, n, n + k],
-      correct: k,
+      correct: 0,
     };
   },
   (r) => {
@@ -67,7 +77,7 @@ const ATTENTION = [
     return {
       text: 'Сколько секунд в ' + h + ' ' + hourWord(h) + '?',
       options: [3600 * h, 60 * h, 36000 * h, 600 * h],
-      correct: 3600 * h,
+      correct: 0,
     };
   },
   (r) => {
@@ -75,7 +85,7 @@ const ATTENTION = [
     return {
       text: 'Сколько будет ' + a + ' × 1 + 0 × ' + (a + 1) + '?',
       options: [a, a + a + 1, a + 1, 0],
-      correct: a,
+      correct: 0,
     };
   },
 ];
@@ -173,7 +183,7 @@ const TRICK = [
   }),
   () => ({
     text: 'Какого блюда нельзя наесться?',
-    options: ['Из пустой тарелки', 'Супа', 'Хлеба', 'Кашу нельзя наесться?'],
+    options: ['Из пустой тарелки', 'Супа', 'Хлеба', 'Каши'],
     correct: 0,
   }),
   () => ({
@@ -185,18 +195,17 @@ const TRICK = [
 
 function dailyQuestions() {
   const rnd = mulberry32(freshSeed());
-  // Порядок правильного ответа тоже перемешиваем, чтобы «правильный» не всегда был первым
   const raw = [
     ...pickN(rnd, ATTENTION, 3),
     ...pickN(rnd, TRICK, 2),
   ];
   return raw.map((gen) => {
     const q = gen(rnd);
-    const right = q.options[q.correct];
-    const shuffled = pickN(rnd, q.options, q.options.length);
+    const unique = dedupOptions(q.options);
+    const right = unique[q.correct];
+    const shuffled = pickN(rnd, unique, unique.length);
     return { text: q.text, options: shuffled, correct: shuffled.indexOf(right) };
   });
 }
 
 module.exports = { dailyQuestions };
-
