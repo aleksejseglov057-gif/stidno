@@ -5,6 +5,8 @@ const path = require('path');
 
 const db = new DatabaseSync(path.join(__dirname, '..', 'stidno.db'));
 
+const FREE_ROUNDS_PER_DAY = 5; // бесплатных раундов в день
+
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,
@@ -25,6 +27,15 @@ CREATE TABLE IF NOT EXISTS rounds (
 );
 `);
 
+// Мягкая миграция для уже существующей базы: если колонок нет — добавим.
+for (const stmt of [
+  "ALTER TABLE users ADD COLUMN free_used INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE users ADD COLUMN free_date TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN last_scored TEXT NOT NULL DEFAULT ''",
+]) {
+  try { db.exec(stmt); } catch {} // колонка уже есть — ок
+}
+
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const yesterdayStr = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
@@ -40,15 +51,26 @@ function startRound(userId, questions) {
   return Number(info.lastInsertRowid);
 }
 
-// useExtra: тратим купленный раунд, иначе отмечаем день как сыгранный
+// Сколько бесплатных раундов осталось у игрока на сегодня
+function freeLeft(user) {
+  if (!user) return FREE_ROUNDS_PER_DAY;
+  const used = user.free_date === todayStr() ? user.free_used : 0;
+  return Math.max(0, FREE_ROUNDS_PER_DAY - used);
+}
+
+// useExtra: тратим купленный раунд, иначе списываем один бесплатный за сегодня
 function spendRound(userId, useExtra) {
+  const today = todayStr();
+  const u = getUser(userId);
   if (useExtra) {
     db.prepare('UPDATE users SET extra_rounds = extra_rounds - 1 WHERE id = ? AND extra_rounds > 0').run(userId);
-    const left = db.prepare('SELECT extra_rounds FROM users WHERE id = ?').get(userId).extra_rounds;
-    return left;
+    const extraLeft = getUser(userId).extra_rounds;
+    return { freeLeft: freeLeft(u), extraLeft: Math.max(0, extraLeft) };
   }
-  db.prepare('UPDATE users SET last_played = ? WHERE id = ?').run(todayStr(), userId);
-  return null;
+  const used = u.free_date === today ? u.free_used : 0;
+  db.prepare('UPDATE users SET free_used = ?, free_date = ?, last_played = ? WHERE id = ?')
+    .run(used + 1, today, today, userId);
+  return { freeLeft: Math.max(0, FREE_ROUNDS_PER_DAY - used - 1), extraLeft: Math.max(0, u.extra_rounds) };
 }
 
 function grantExtra(userId, n) {
@@ -77,10 +99,12 @@ function finishRound(userId, roundId, answers) {
 
   let streak = 0;
   if (valid) {
-    const u = db.prepare('SELECT streak, last_played FROM users WHERE id = ?').get(userId);
-    if (u.last_played === yesterdayStr()) streak = u.streak + 1;
+    // Для стрика используем отдельную метку last_scored: она растёт один раз в день,
+    // поэтому несколько раундов за день не сбрасывают серию
+    const u = db.prepare('SELECT streak, last_scored FROM users WHERE id = ?').get(userId);
+    if (u.last_scored === yesterdayStr()) streak = u.streak + 1;
     else streak = 1;
-    db.prepare('UPDATE users SET points = points + ?, streak = ?, last_played = ? WHERE id = ?')
+    db.prepare('UPDATE users SET points = points + ?, streak = ?, last_scored = ? WHERE id = ?')
       .run(score, streak, todayStr(), userId);
   }
   return { score, correctness, valid, streak };
@@ -94,4 +118,4 @@ function getUser(id) {
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
 }
 
-module.exports = { db, upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, todayStr };
+module.exports = { db, upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, todayStr, FREE_ROUNDS_PER_DAY };
