@@ -39,7 +39,7 @@ for (const stmt of [
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const yesterdayStr = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
-// ---- Уровни ----
+// ---- Уровни: опыт = очки, порог растёт с каждым уровнем ----
 const LEVELS = [
   { level: 1, icon: '🌱', title: 'Новичок',      xp: 0 },
   { level: 2, icon: '📚', title: 'Ученик',       xp: 100 },
@@ -142,7 +142,7 @@ function finishRound(userId, roundId, answers) {
 
     const after = levelInfo(getUser(userId).points);
     if (after.level > before) {
-      grantExtra(userId, 1); // награда за новый уровень
+      grantExtra(userId, 1); // награда за новый уровень: +1 доп. раунд
       levelUp = { level: after.level, icon: after.icon, title: after.title, reward: '+1 раунд' };
     }
   }
@@ -150,7 +150,7 @@ function finishRound(userId, roundId, answers) {
 }
 
 function leaderboard(limit) {
-  return db.prepare('SELECT name, points, streak FROM users ORDER BY points DESC, id ASC LIMIT ?').all(limit || 10);
+  return db.prepare('SELECT id, name, points, streak FROM users ORDER BY points DESC, id ASC LIMIT ?').all(limit || 10);
 }
 
 function getUser(id) {
