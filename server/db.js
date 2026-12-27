@@ -39,6 +39,37 @@ for (const stmt of [
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const yesterdayStr = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
+// ---- Уровни ----
+const LEVELS = [
+  { level: 1, icon: '🌱', title: 'Новичок',      xp: 0 },
+  { level: 2, icon: '📚', title: 'Ученик',       xp: 100 },
+  { level: 3, icon: '⭐', title: 'Знаток',       xp: 250 },
+  { level: 4, icon: '🤓', title: 'Ботаник',      xp: 450 },
+  { level: 5, icon: '🎯', title: 'Мастер',       xp: 700 },
+  { level: 6, icon: '🧠', title: 'Эксперт',      xp: 1000 },
+  { level: 7, icon: '🏆', title: 'Гроссмейстер', xp: 1400 },
+  { level: 8, icon: '👑', title: 'Легенда',      xp: 1900 },
+  { level: 9, icon: '🚀', title: 'Мифический',   xp: 2500 },
+];
+
+function levelInfo(points) {
+  let cur = LEVELS[0];
+  let next = null;
+  for (const l of LEVELS) {
+    if (points >= l.xp) cur = l;
+    else { next = l; break; }
+  }
+  const span = next ? next.xp - cur.xp : 0;
+  return {
+    level: cur.level,
+    icon: cur.icon,
+    title: cur.title,
+    nextTitle: next ? next.title : null,
+    xpLeft: next ? next.xp - points : 0,
+    progress: next ? Math.max(0, Math.min(1, (points - cur.xp) / span)) : 1,
+  };
+}
+
 function upsertUser(id, name) {
   db.prepare('INSERT INTO users (id, name) VALUES (?, ?) ON CONFLICT(id) DO NOTHING').run(id, name || '');
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
@@ -64,8 +95,7 @@ function spendRound(userId, useExtra) {
   const u = getUser(userId);
   if (useExtra) {
     db.prepare('UPDATE users SET extra_rounds = extra_rounds - 1 WHERE id = ? AND extra_rounds > 0').run(userId);
-    const extraLeft = getUser(userId).extra_rounds;
-    return { freeLeft: freeLeft(u), extraLeft: Math.max(0, extraLeft) };
+    return { freeLeft: freeLeft(u), extraLeft: Math.max(0, getUser(userId).extra_rounds) };
   }
   const used = u.free_date === today ? u.free_used : 0;
   db.prepare('UPDATE users SET free_used = ?, free_date = ?, last_played = ? WHERE id = ?')
@@ -80,6 +110,8 @@ function grantExtra(userId, n) {
 function finishRound(userId, roundId, answers) {
   const r = db.prepare('SELECT * FROM rounds WHERE id = ? AND user_id = ?').get(roundId, userId);
   if (!r || r.finished) return null;
+
+  const before = levelInfo(db.prepare('SELECT points FROM users WHERE id = ?').get(userId).points).level;
 
   const elapsed = Date.now() - r.started_at;
   const questions = JSON.parse(r.questions);
@@ -98,16 +130,23 @@ function finishRound(userId, roundId, answers) {
   db.prepare('UPDATE rounds SET finished = 1, score = ?, valid = ? WHERE id = ?').run(score, valid ? 1 : 0, roundId);
 
   let streak = 0;
+  let levelUp = null;
   if (valid) {
-    // Для стрика используем отдельную метку last_scored: она растёт один раз в день,
+    // Для стрика отдельная метка last_scored: растёт один раз в день,
     // поэтому несколько раундов за день не сбрасывают серию
     const u = db.prepare('SELECT streak, last_scored FROM users WHERE id = ?').get(userId);
     if (u.last_scored === yesterdayStr()) streak = u.streak + 1;
     else streak = 1;
     db.prepare('UPDATE users SET points = points + ?, streak = ?, last_scored = ? WHERE id = ?')
       .run(score, streak, todayStr(), userId);
+
+    const after = levelInfo(getUser(userId).points);
+    if (after.level > before) {
+      grantExtra(userId, 1); // награда за новый уровень
+      levelUp = { level: after.level, icon: after.icon, title: after.title, reward: '+1 раунд' };
+    }
   }
-  return { score, correctness, valid, streak };
+  return { score, correctness, valid, streak, levelUp };
 }
 
 function leaderboard(limit) {
@@ -118,4 +157,5 @@ function getUser(id) {
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
 }
 
+module.exports = { db, upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, levelInfo, todayStr, FREE_ROUNDS_PER_DAY };
 module.exports = { db, upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, todayStr, FREE_ROUNDS_PER_DAY };
