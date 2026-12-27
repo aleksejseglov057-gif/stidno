@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const { Bot } = require('grammy');
-const { upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, FREE_ROUNDS_PER_DAY } = require('./db');
+const { upsertUser, startRound, spendRound, grantExtra, finishRound, leaderboard, getUser, freeLeft, levelInfo, FREE_ROUNDS_PER_DAY } = require('./db');
 const { dailyQuestions } = require('./questions');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -63,15 +63,29 @@ app.post('/api/finish', (req, res) => {
   const result = finishRound(user.id, Number(req.body.roundId), (req.body.answers || []).map(Number));
   if (!result) return res.status(400).json({ error: 'Раунд уже завершён или не найден' });
   const u = getUser(user.id);
-  res.json({ ...result, totalPoints: u.points, streak: u.streak, freeLeft: freeLeft(u) });
+  res.json({
+    ...result,
+    totalPoints: u.points,
+    streak: u.streak,
+    freeLeft: freeLeft(u),
+    extraLeft: Math.max(0, u.extra_rounds),
+    level: levelInfo(u.points),
+  });
 });
 
 app.post('/api/leaderboard', (req, res) => {
   const user = verifyInitData(req.body.initData);
   if (!user) return res.status(401).json({ error: 'Открой игру через бота в Telegram' });
-  const top = leaderboard(10);
-  const me = leaderboard(1000).findIndex((row) => row.name === [user.first_name, user.last_name].filter(Boolean).join(' '));
-  res.json({ top, myPlace: me >= 0 ? me + 1 : null });
+  const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
+  const rows = leaderboard(1000);
+  const top = rows.slice(0, 10).map((r) => ({ ...r, ...levelInfo(r.points) }));
+  const place = rows.findIndex((row) => row.name === name);
+  const me = getUser(user.id);
+  res.json({
+    top,
+    myPlace: place >= 0 ? place + 1 : null,
+    me: me ? { points: me.points, streak: me.streak, ...levelInfo(me.points) } : null,
+  });
 });
 
 app.post('/api/buy-round', async (req, res) => {
