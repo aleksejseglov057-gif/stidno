@@ -9,28 +9,40 @@
 </head>
 <body>
 <div id="app">
-  <h1>Стидно</h1>
+  <header class="app-header">
+    <h1>Стидно</h1>
+    <p class="subtitle">5 вопросов с подвохом. 15 секунд на каждый.</p>
+  </header>
 
   <div id="home" class="view">
-    <p class="subtitle">5 вопросов с подвохом. 15 секунд на каждый.</p>
     <div id="stats" class="stats"></div>
     <button id="playBtn" class="primary">Играть</button>
     <button id="buyBtn" class="secondary hidden">Доп. раунд за 25 ⭐</button>
     <p id="homeMsg" class="msg"></p>
-    <h2>Лидерборд</h2>
-    <ol id="board" class="board"></ol>
+    <section class="board-wrap">
+      <h2>Лидерборд</h2>
+      <ol id="board" class="board"></ol>
+    </section>
   </div>
 
   <div id="quiz" class="view hidden">
+    <div class="quiz-top">
+      <p id="qcount" class="qcount"></p>
+      <div class="progressbar"><div id="progressfill"></div></div>
+    </div>
     <div class="timerbar"><div id="timerfill"></div></div>
-    <p id="qcount" class="qcount"></p>
-    <h2 id="qtext"></h2>
-    <div id="options"></div>
+    <div class="qcard">
+      <h2 id="qtext"></h2>
+      <div id="options"></div>
+    </div>
   </div>
 
   <div id="result" class="view hidden">
-    <h2 id="scoreline"></h2>
-    <p id="streakline" class="msg"></p>
+    <p id="rankline" class="rank"></p>
+    <div class="score-card">
+      <h2 id="scoreline"></h2>
+      <p id="streakline" class="msg"></p>
+    </div>
     <div id="answers" class="answers"></div>
     <button id="shareBtn" class="primary">Поделиться результатом</button>
     <button id="homeBtn" class="secondary">На главную</button>
