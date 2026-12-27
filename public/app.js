@@ -22,6 +22,32 @@ async function api(path, body) {
   return data;
 }
 
+function ensureLevelCard() {
+  if (!$('levelcard')) {
+    const card = document.createElement('div');
+    card.id = 'levelcard';
+    card.className = 'levelcard';
+    card.innerHTML =
+      '<div class="lv-line"><span id="lvicon"></span> <b id="lvname"></b> <span id="lvnum" class="lvnum"></span></div>' +
+      '<div class="lvbar"><div id="lvfill"></div></div>' +
+      '<p id="lvnext" class="lvnext"></p>';
+    const stats = $('stats');
+    stats.parentNode.insertBefore(card, stats.nextSibling);
+  }
+}
+
+function renderMe(me) {
+  if (!me) return;
+  ensureLevelCard();
+  $('lvicon').textContent = me.icon;
+  $('lvname').textContent = me.title;
+  $('lvnum').textContent = 'Уровень ' + me.level;
+  $('lvfill').style.width = Math.round((me.progress || 0) * 100) + '%';
+  $('lvnext').textContent = me.nextTitle
+    ? 'До уровня ' + (me.level + 1) + ' «' + me.nextTitle + '» осталось ' + me.xpLeft + ' очк.'
+    : 'Максимальный уровень — ты легенда этой игры 👑';
+}
+
 async function loadHome() {
   show('home');
   $('homeMsg').textContent = '';
@@ -33,9 +59,10 @@ async function loadHome() {
   try {
     const lb = await api('leaderboard');
     $('board').innerHTML = lb.top
-      .map((r, i) => '<li>' + (i + 1) + '. ' + escapeHtml(r.name || 'Игрок') + ' — ' + r.points + ' очк. (стрик ' + r.streak + ')</li>')
+      .map((r, i) => '<li>' + (i + 1) + '. ' + escapeHtml(r.name || 'Игрок') + ' — ' + r.points + ' очк. · ' + r.icon + ' ' + r.title + ' (ур. ' + r.level + ')</li>')
       .join('');
     if (!lb.top.length) $('board').innerHTML = '<li>Пока никого. Будь первым!</li>';
+    renderMe(lb.me);
   } catch (e) {
     $('board').innerHTML = '<li>' + escapeHtml(e.message) + '</li>';
   }
@@ -53,7 +80,7 @@ $('playBtn').onclick = async () => {
   try {
     const data = await api('start');
     if (data.needPayment) {
-      $('homeMsg').textContent = 'Бесплатный раунд на сегодня использован. Купи доп. раунд за ' + data.price + ' ⭐';
+      $('homeMsg').textContent = 'Бесплатные раунды на сегодня закончились. Купи доп. раунд за ' + data.price + ' ⭐';
       $('buyBtn').classList.remove('hidden');
       return;
     }
@@ -88,7 +115,7 @@ function rankFor(score) {
 
 function renderQuestion() {
   const q = round.questions[round.qIndex];
-  answered = false; // новый вопрос — новый шанс на ответ
+  answered = false;
   $('qcount').textContent = 'Вопрос ' + (round.qIndex + 1) + ' из ' + round.questions.length;
   const progress = $('progressfill');
   if (progress) progress.style.width = (round.qIndex / round.questions.length) * 100 + '%';
@@ -122,7 +149,7 @@ function renderQuestion() {
 }
 
 function answer(i, btn) {
-  if (answered) return; // вопрос уже отвечен (в том числе по таймеру) — клик игнорируем
+  if (answered) return; // вопрос уже отвечен — поздний клик игнорируем
   answered = true;
   if (btn) btn.classList.add('picked');
   clearInterval(round.timer);
@@ -145,6 +172,12 @@ async function finishRound() {
       $('scoreline').textContent = 'Твой результат: ' + res.score + ' из 50';
       const leftInfo = typeof res.freeLeft === 'number' ? ' · Осталось раундов сегодня: ' + res.freeLeft : '';
       $('streakline').textContent = 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥' + leftInfo;
+      if (res.levelUp) {
+        const p = document.createElement('p');
+        p.className = 'levelup';
+        p.textContent = res.levelUp.icon + ' Новый уровень ' + res.levelUp.level + ': ' + res.levelUp.title + '! ' + res.levelUp.reward + ' 🎁';
+        $('streakline').parentNode.insertBefore(p, $('streakline').nextSibling);
+      }
     } else {
       const rank = $('rankline');
       if (rank) rank.textContent = '🤖 Хм-м';
