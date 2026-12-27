@@ -76,9 +76,18 @@ $('buyBtn').onclick = async () => {
   }
 };
 
+function rankFor(score) {
+  if (score >= 45) return '🏆 Легенда';
+  if (score >= 35) return '🧠 Мастер викторин';
+  if (score >= 25) return '⭐ Знаток';
+  if (score >= 15) return '🎯 Уверенный новичок';
+  return '🌱 Новичок';
+}
+
 function renderQuestion() {
   const q = round.questions[round.qIndex];
   $('qcount').textContent = 'Вопрос ' + (round.qIndex + 1) + ' из ' + round.questions.length;
+  $('progressfill').style.width = (round.qIndex / round.questions.length) * 100 + '%';
   $('qtext').textContent = q.text;
   $('options').innerHTML = '';
   const deadline = Date.now() + 15000;
@@ -121,8 +130,15 @@ async function finishRound() {
   $('answers').innerHTML = '';
   try {
     const res = await api('finish', { roundId: round.id, answers: round.answers });
-    $('scoreline').textContent = res.valid ? 'Твой результат: ' + res.score + ' из 50' : 'Раунд не засчитан (слишком быстро)';
-    $('streakline').textContent = res.valid ? 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥' : 'Сервер заметил слишком быстрое прохождение — попробуй честно 🙂';
+    if (res.valid) {
+      $('rankline').textContent = rankFor(res.score);
+      $('scoreline').textContent = 'Твой результат: ' + res.score + ' из 50';
+      $('streakline').textContent = 'Всего очков: ' + res.totalPoints + ' · Стрик: ' + res.streak + ' 🔥';
+    } else {
+      $('rankline').textContent = '🤖 Хм-м';
+      $('scoreline').textContent = 'Раунд не засчитан (слишком быстро)';
+      $('streakline').textContent = 'Сервер заметил слишком быстрое прохождение — попробуй честно 🙂';
+    }
     res.correctness.forEach((ok, i) => {
       const p = document.createElement('p');
       p.className = ok ? 'ok' : 'bad';
